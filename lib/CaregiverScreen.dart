@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:safestep/database/databasehelper.dart';
 import 'package:safestep/models/caregivermodel.dart';
+import 'package:safestep/MessageScreen.dart';
+import 'package:safestep/HomeScreen.dart';
+import 'package:safestep/LocationScreen.dart';
 
 class CaregiverScreen extends StatefulWidget {
   const CaregiverScreen({super.key});
@@ -258,12 +261,30 @@ class _CaregiverScreenState extends State<CaregiverScreen> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-
-            if (index == 1) {
-              Navigator.pop(context);
+            if (index == 0) {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const HomeScreen(),
+                ),
+                (route) => false,
+              );
+            } else if (index == 1) {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const LocationScreen(),
+                ),
+                (route) => false,
+              );
+            } else if (index == 2) {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const MessagesScreen(),
+                ),
+                (route) => false,
+              );
             }
           },
           type: BottomNavigationBarType.fixed,

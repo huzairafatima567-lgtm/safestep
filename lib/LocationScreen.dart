@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:safestep/CaregiverScreen.dart';
+import 'package:safestep/HomeScreen.dart';
+import 'package:safestep/MessageScreen.dart';
 
 class LocationScreen extends StatefulWidget {
   const LocationScreen({super.key});
@@ -329,12 +331,25 @@ class _LocationScreenState extends State<LocationScreen> {
           child: BottomNavigationBar(
             currentIndex: _currentIndex,
             onTap: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-
               if (index == 0) {
-                Navigator.pop(context);
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HomeScreen(),
+                  ),
+                  (route) => false,
+                );
+              } else if (index == 1) {
+                // Already on Location screen.
+                return;
+              } else if (index == 2) {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const MessagesScreen(),
+                  ),
+                  (route) => false,
+                );
               }
             },
             type: BottomNavigationBarType.fixed,
