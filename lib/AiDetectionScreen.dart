@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:safestep/HomeScreen.dart';
 import 'package:safestep/LocationScreen.dart';
 import 'package:safestep/MessageScreen.dart';
 
@@ -33,7 +34,15 @@ class _AiDetectionScreenState extends State<AiDetectionScreen> {
             Icons.arrow_back,
             color: Color(0xFF063465),
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const HomeScreen(),
+              ),
+              (route) => false,
+            );
+          },
         ),
         title: const Text(
           'AI Detection',

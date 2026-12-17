@@ -177,9 +177,23 @@ class _MessagesScreenState extends State<MessagesScreen> {
       backgroundColor: const Color(0xFFF5F5F5),
 
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back,
+            color: Color(0xFF063465),
+          ),
+          onPressed: () {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const HomeScreen(),
+              ),
+              (route) => false,
+            );
+          },
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
-        centerTitle: true,
         title: const Text(
           'Messages',
           style: TextStyle(
