@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:safestep/CaregiverScreen.dart';
 import 'package:safestep/HomeScreen.dart';
 import 'package:safestep/MessageScreen.dart';
+import 'package:geocoding/geocoding.dart';
 
 class LocationScreen extends StatefulWidget {
   const LocationScreen({super.key});
@@ -11,14 +15,139 @@ class LocationScreen extends StatefulWidget {
 }
 
 class _LocationScreenState extends State<LocationScreen> {
-  bool isLocationSharing = true;
+  bool isLocationSharing = false;
+  bool _isLoadingLocation = false;
   String selectedDuration = 'Always on';
   int _currentIndex = 1;
+
+  final MapController _mapController = MapController();
+  LatLng? _currentPosition;
+  String _lastUpdatedText = 'Location not loaded yet';
+  String _currentCity = 'Tap to load location';
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAndFetchLocation();
+  }
+
+  Future<void> _checkAndFetchLocation() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      if (!mounted) return;
+      setState(() {
+        isLocationSharing = false;
+        _lastUpdatedText = 'GPS is turned off';
+      });
+      return;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse) {
+      await _getCurrentLocation();
+    } else {
+      if (!mounted) return;
+      setState(() {
+        isLocationSharing = false;
+        _lastUpdatedText = 'Permission required';
+      });
+    }
+  }
+
+  Future<void> _getCurrentLocation() async {
+    setState(() {
+      _isLoadingLocation = true;
+    });
+
+    try {
+      Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+
+      if (!mounted) return;
+
+      final latLng = LatLng(position.latitude, position.longitude);
+      setState(() {
+        _currentPosition = latLng;
+        isLocationSharing = true;
+        _isLoadingLocation = false;
+        _lastUpdatedText = 'Updated just now';
+      });
+
+      _mapController.move(latLng, 15.0);
+      await _updateCityName(position.latitude, position.longitude);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingLocation = false;
+        _lastUpdatedText = 'Unable to get location';
+      });
+    }
+  }
+
+  Future<void> _updateCityName(double lat, double lng) async {
+    try {
+      final List<Placemark> placemarks = await placemarkFromCoordinates(lat, lng);
+      if (!mounted || placemarks.isEmpty) return;
+
+      final Placemark place = placemarks.first;
+      final String city =
+          place.locality ??
+              place.subAdministrativeArea ??
+              place.administrativeArea ??
+              'Unknown location';
+
+      setState(() {
+        _currentCity = city;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _currentCity = 'Current location';
+      });
+    }
+  }
+
+  Future<void> _handleAllowLocation() async {
+    //  Check mobile GPS/Location service
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      await Geolocator.openLocationSettings();
+      return;
+    }
+
+    // Permission check and request
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        if (!mounted) return;
+        setState(() {
+          isLocationSharing = false;
+          _lastUpdatedText = 'Permission denied';
+        });
+        return;
+      }
+    }
+
+    // Opens phone settings if access denied
+
+    if (permission == LocationPermission.deniedForever) {
+      await Geolocator.openAppSettings();
+      return;
+    }
+
+    // fetch Current location And show on map
+    await _getCurrentLocation();
+  }
 
   void _requestLocationPermission(BuildContext context) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text(
@@ -29,7 +158,7 @@ class _LocationScreenState extends State<LocationScreen> {
             ),
           ),
           content: const Text(
-            'The SafeStep app needs your device\'s location access to share your live location',
+            'The SafeStep app needs your device\'s location access to share your live location.',
           ),
           actions: [
             TextButton(
@@ -38,14 +167,17 @@ class _LocationScreenState extends State<LocationScreen> {
                 setState(() {
                   isLocationSharing = false;
                 });
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
               },
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF002D5D)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF002D5D),
+              ),
               child: const Text('Allow', style: TextStyle(color: Colors.white)),
-              onPressed: () {
-                Navigator.of(context).pop();
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                await _handleAllowLocation();
               },
             ),
           ],
@@ -54,7 +186,6 @@ class _LocationScreenState extends State<LocationScreen> {
     );
   }
 
-  // Duration Selection Bottom Sheet
   void _showDurationBottomSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -107,6 +238,9 @@ class _LocationScreenState extends State<LocationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final LatLng displayCenter =
+        _currentPosition ?? const LatLng(32.0709, 73.6880);
+
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
@@ -116,34 +250,59 @@ class _LocationScreenState extends State<LocationScreen> {
         ),
         title: const Text(
           'Live Location',
-          style: TextStyle(color: Color(0xFF063465), fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: Color(0xFF063465),
+            fontWeight: FontWeight.bold,
+          ),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
       ),
       body: Stack(
         children: [
-          // Background Layout (Map & Bottom Container)
           Column(
             children: [
-              // Map Section
+              // Real Map Section
               Expanded(
                 flex: 3,
-                child: Container(
-                  color: Colors.blue[50],
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                child: Stack(
+                  children: [
+                    FlutterMap(
+                      mapController: _mapController,
+                      options: MapOptions(
+                        initialCenter: displayCenter,
+                        initialZoom: 15.0,
+                      ),
                       children: [
-                        Icon(Icons.map_outlined, size: 64, color: Colors.blue[300]),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Map View Placeholder',
-                          style: TextStyle(color: Colors.blue[700], fontWeight: FontWeight.w500),
+                        TileLayer(
+                          urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.example.safestep',
                         ),
+                        if (_currentPosition != null)
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: _currentPosition!,
+                                width: 45,
+                                height: 45,
+                                child: const Icon(
+                                  Icons.location_pin,
+                                  color: Color(0xFF063465),
+                                  size: 42,
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
-                  ),
+                    if (_isLoadingLocation)
+                      const Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF063465),
+                        ),
+                      ),
+                  ],
                 ),
               ),
 
@@ -153,7 +312,8 @@ class _LocationScreenState extends State<LocationScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 55, 20, 20),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                    borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
                     border: Border(
                       top: BorderSide(
                         color: Colors.blue.shade300,
@@ -178,11 +338,12 @@ class _LocationScreenState extends State<LocationScreen> {
                           Switch(
                             value: isLocationSharing,
                             onChanged: (value) {
-                              setState(() {
-                                isLocationSharing = value;
-                              });
                               if (value) {
                                 _requestLocationPermission(context);
+                              } else {
+                                setState(() {
+                                  isLocationSharing = false;
+                                });
                               }
                             },
                             activeColor: Colors.green.shade600,
@@ -211,7 +372,10 @@ class _LocationScreenState extends State<LocationScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     selectedDuration,
-                                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.grey[600],
+                                    ),
                                   ),
                                 ],
                               ),
@@ -231,7 +395,10 @@ class _LocationScreenState extends State<LocationScreen> {
                       ),
                       const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -247,14 +414,16 @@ class _LocationScreenState extends State<LocationScreen> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => const CaregiverScreen(),
+                                    builder: (context) =>
+                                    const CaregiverScreen(),
                                   ),
                                 );
                               },
                               borderRadius: BorderRadius.circular(20),
                               child: const Padding(
                                 padding: EdgeInsets.all(4.0),
-                                child: Icon(Icons.chevron_right, color: Colors.grey),
+                                child:
+                                Icon(Icons.chevron_right, color: Colors.grey),
                               ),
                             ),
                           ],
@@ -271,29 +440,61 @@ class _LocationScreenState extends State<LocationScreen> {
             top: MediaQuery.of(context).size.height * 0.30,
             left: 50,
             right: 50,
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.blue.shade300, width: 1),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black26, blurRadius: 8, spreadRadius: 2)
-                ],
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_pin, color: Color(0xFF063465), size: 28),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text('You are here', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      SizedBox(height: 2),
-                      Text('Last updated: 2 min ago', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                    ],
-                  ),
-                ],
+            child: InkWell(
+              onTap: _handleAllowLocation,
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.blue.shade300, width: 1),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 8,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.location_pin,
+                      color: Color(0xFF063465),
+                      size: 28,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _currentPosition != null
+                                ? _currentCity
+                                : 'Tap to load location',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _currentPosition != null
+                                ? '${_currentPosition!.latitude.toStringAsFixed(4)}, ${_currentPosition!.longitude.toStringAsFixed(4)} • $_lastUpdatedText'
+                                : _lastUpdatedText,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -304,7 +505,7 @@ class _LocationScreenState extends State<LocationScreen> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border(
+          border: const Border(
             top: BorderSide(
               color: Color(0xFF063465),
               width: 1,
@@ -337,10 +538,9 @@ class _LocationScreenState extends State<LocationScreen> {
                   MaterialPageRoute(
                     builder: (context) => const HomeScreen(),
                   ),
-                  (route) => false,
+                      (route) => false,
                 );
               } else if (index == 1) {
-                // Already on Location screen.
                 return;
               } else if (index == 2) {
                 Navigator.pushAndRemoveUntil(
@@ -348,7 +548,7 @@ class _LocationScreenState extends State<LocationScreen> {
                   MaterialPageRoute(
                     builder: (context) => const MessagesScreen(),
                   ),
-                  (route) => false,
+                      (route) => false,
                 );
               }
             },
