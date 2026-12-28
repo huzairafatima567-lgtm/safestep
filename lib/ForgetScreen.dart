@@ -86,14 +86,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   height: 48,
                   child: ElevatedButton(
                     onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const ConfirmEmailScreen(),
-                            ),
-                          );
-                      }
+                      // if (_formKey.currentState!.validate()) {
+                      //     Navigator.push(
+                      //       context,
+                      //       MaterialPageRoute(
+                      //         builder: (context) => const ConfirmEmailScreen(),
+                      //       ),
+                      //     );
+                      // }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF063465),

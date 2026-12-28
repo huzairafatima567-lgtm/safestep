@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:safestep/AIDetectionScreen.dart';
 import 'package:safestep/CaregiverScreen.dart';
-import 'package:safestep/ChangePwd.dart';
+// import 'D:\/safestep/safestep-master/lib/ChangePwd.dart';
 import 'package:safestep/LocationScreen.dart';
 import 'package:safestep/LoginScreen.dart';
 import 'package:safestep/MessageScreen.dart';
@@ -133,13 +133,13 @@ class _HomeScreenState extends State<HomeScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () {
-              Navigator.pop(dialogContext);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ChangePasswordScreen(),
-                ),
-              );
+              // Navigator.pop(dialogContext);
+              // Navigator.push(
+              //   context,
+              //   MaterialPageRoute(
+              //     builder: (context) => const ChangePasswordScreen(),
+              //   ),
+              // );
             },
             child: const Text("Continue"),
           ),
@@ -197,9 +197,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: Colors.blue.shade50,
+      backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
-        backgroundColor: Colors.blue.shade50,
+        backgroundColor: const Color(0xFFF5F5F5),
         elevation: 0,
         toolbarHeight: 96,
         centerTitle: true,
@@ -228,8 +228,8 @@ class _HomeScreenState extends State<HomeScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.grey.shade500,
-                fontWeight: FontWeight.normal,
+                color: Color(0xFF063465),
+                fontWeight: FontWeight.bold,
               ),
             ),
           ],
@@ -364,33 +364,33 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: Color(0xFF063465),
                               ),
                             ),
-                            SizedBox(height: 2),
-                            Text(
-                              '80%',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
+                            // SizedBox(height: 2),
+                            // Text(
+                            //   '80%',
+                            //   style: TextStyle(
+                            //     fontSize: 13,
+                            //     color: Colors.grey,
+                            //     fontWeight: FontWeight.w500,
+                            //   ),
+                            // ),
                           ],
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.green, width: 1.5),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(width: 20, height: 10, color: Colors.green),
-                          const SizedBox(width: 2),
-                          Container(width: 3, height: 6, color: Colors.green),
-                        ],
-                      ),
-                    ),
+                    // Container(
+                    //   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    //   decoration: BoxDecoration(
+                    //     border: Border.all(color: Colors.green, width: 1.5),
+                    //     borderRadius: BorderRadius.circular(6),
+                    //   ),
+                    //   child: Row(
+                    //     children: [
+                    //       Container(width: 20, height: 10, color: Colors.green),
+                    //       const SizedBox(width: 2),
+                    //       Container(width: 3, height: 6, color: Colors.green),
+                    //     ],
+                    //   ),
+                    // ),
                   ],
                 ),
               ),
